@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid slice">
+<defs>
+  <clipPath id="land"><path d="M0 0H745Q719 43 713 78T690 145Q708 179 679 222T655 286Q673 312 648 341T625 390Q632 425 599 460T574 510Q592 538 555 575T530 622Q540 651 508 690T483 741L460 800H0Z"/></clipPath>
+  <pattern id="streets" width="68" height="52" patternUnits="userSpaceOnUse" patternTransform="rotate(-17)"><path d="M0 0H68M0 26H68M0 0V52M34 0V26M49 26V52" fill="none" stroke="#fffdf6" stroke-width="3.5"/><path d="M3 4h26v17H3Zm35 0h25v17H38ZM4 30h40v18H4Zm49 0h12v18H53Z" fill="#e5e5d5" opacity=".7"/></pattern>
+  <pattern id="waves" width="65" height="42" patternUnits="userSpaceOnUse"><path d="M15 22q7-3 14 0t14 0" fill="none" stroke="#acd4df" stroke-width="1" opacity=".55"/></pattern>
+</defs>
+<rect width="1000" height="800" fill="#c7e4eb"/><rect width="1000" height="800" fill="url(#waves)"/>
+<g clip-path="url(#land)">
+  <rect width="1000" height="800" fill="#eae9d8"/>
+  <path d="M0 0h290l58 74-67 94-129 17L0 156Zm0 237 115-49 101 40 34 96-74 75L0 420Zm0 290 120-78 96 40 12 97-81 107L0 740ZM301 0l97 24 67 83-41 81-85-24-28-77Zm-47 514 64-73 88 46 20 82-77 89-83-38Z" fill="#d2e2c5"/>
+  <path d="M0 13q131 83 250 13M0 58q116 70 217 22M0 102q88 52 164 31M12 292q72-76 155-27t34 99M0 336q80-81 146-36t30 72M0 570q82-76 148-38t19 114M0 617q73-63 124-34t14 85" fill="none" stroke="#bed3b1" stroke-width="2"/>
+  <path d="M180 0h570v800H170l47-94 23-86 45-88-37-80 17-85-26-91 36-75Z" fill="url(#streets)"/>
+  <path d="M540 125q42-17 68 5t15 53q-15 25-42 30t-39-17q-20-16-15-37t13-34Z" fill="#c2dfe5" stroke="#a8cfce" stroke-width="3"/>
+  <path d="M382 389q48 10 83-2t54 9q42 20 94 9" fill="none" stroke="#b7dce0" stroke-width="10"/>
+  <path d="M35 810q134-183 195-328T349 195Q396 71 481-25M-20 355q132-8 244 32t217 27q106-21 236-97M-20 640q175-59 293-50t290-44M255-10q59 149 130 257t140 274q28 118 32 302" fill="none" stroke="#d3c8ad" stroke-width="13"/>
+  <path d="M35 810q134-183 195-328T349 195Q396 71 481-25M-20 355q132-8 244 32t217 27q106-21 236-97M-20 640q175-59 293-50t290-44M255-10q59 149 130 257t140 274q28 118 32 302" fill="none" stroke="#fff5d9" stroke-width="9"/>
+  <path d="M-20 355q132-8 244 32t217 27q106-21 236-97" fill="none" stroke="#efca86" stroke-width="3"/>
+  <path d="M660 0q-15 115-20 220t-40 176q-42 124-82 225t-76 179" fill="none" stroke="#fffdf6" stroke-width="7"/>
+  <g font-family="Arial,'Malgun Gothic',sans-serif" font-size="15" fill="#65766a" text-anchor="middle" paint-order="stroke" stroke="#f5f4e7" stroke-width="4" stroke-linejoin="round"><text x="315" y="292">교동</text><text x="450" y="352">포남동</text><text x="389" y="550">강릉역</text><text x="578" y="174">경포호</text><text x="564" y="294">강릉아레나</text><text x="272" y="697">강릉시</text><text x="614" y="458">송정동</text></g>
+</g>
+<path d="M745 0Q719 43 713 78T690 145Q708 179 679 222T655 286Q673 312 648 341T625 390Q632 425 599 460T574 510Q592 538 555 575T530 622Q540 651 508 690T483 741L460 800" fill="none" stroke="#a9cfd2" stroke-width="3"/>
+<text x="816" y="400" fill="#6699a8" font-size="19" font-family="Arial,'Malgun Gothic',sans-serif" letter-spacing="6" text-anchor="middle">동 해</text>
+</svg>

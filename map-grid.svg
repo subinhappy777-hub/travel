@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid slice">
+<defs><pattern id="blocks" width="106" height="82" patternUnits="userSpaceOnUse" patternTransform="rotate(-13)"><rect x="5" y="6" width="41" height="29" rx="4" fill="#e7e8da"/><rect x="56" y="6" width="43" height="29" rx="4" fill="#e2e5d7"/><rect x="5" y="46" width="24" height="30" rx="4" fill="#e1e6d8"/><rect x="39" y="46" width="60" height="30" rx="4" fill="#e9e9dd"/></pattern></defs>
+<rect width="1000" height="800" fill="#e8e8db"/><rect width="1000" height="800" fill="url(#blocks)"/>
+<path d="M-80 617Q142 554 258 467T479 385Q619 347 753 263T1080 181" fill="none" stroke="#c7e0dc" stroke-width="78"/><path d="M-80 617Q142 554 258 467T479 385Q619 347 753 263T1080 181" fill="none" stroke="#aed5d0" stroke-width="3"/>
+<path d="M-60 190Q166 234 348 199T679 167 1050 224M-60 330Q127 366 328 326T685 309 1050 361M-50 475Q154 496 339 450T688 452 1060 493M-20 730Q175 676 392 681t358 12 307-33M145-30q-21 150 11 263t7 232-19 183q-6 99 8 192M370-30q-12 132 14 260t10 241-20 203q-9 78 15 156M641-40q-19 142 11 263t4 234-19 181q-6 92 7 188M835-30q-12 152 8 272t10 226-17 190q-8 69 8 163" fill="none" stroke="#fffdf6" stroke-width="9"/>
+<path d="M-20 330Q127 366 328 326T685 309 1050 361M-50 475Q154 496 339 450T688 452 1060 493M370-30q-12 132 14 260t10 241-20 203" fill="none" stroke="#edc986" stroke-width="3"/>
+<path d="M70 50h170v106H70Zm700 470h142v114H770Zm-470-30h108v83H300Z" fill="#d0e1c5"/><g fill="none" stroke="#bbd1ad" stroke-width="3"><path d="M86 76q62 38 133 10M91 112q59-30 132 11M779 506q50 44 120 8m-111 38q53-27 104 8M312 529q40 33 81 6"/></g>
+<g font-family="Arial,sans-serif" font-size="16" fill="#829084" text-anchor="middle"><text x="145" y="183">근린공원</text><text x="846" y="613">도시공원</text><text x="715" y="550">산책길</text></g>
+</svg>
