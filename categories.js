@@ -31,14 +31,32 @@ function refreshCategoryTools(){
   $('categoryTools').hidden=view!=='favorites';
   if(view!=='favorites')return;
   if(activeFolder&&!folders().some(f=>f.id===activeFolder))activeFolder='';
-  $('categoryFilter').innerHTML=folderOptions(activeFolder,true);
-  $('categoryFilter').insertAdjacentHTML('beforeend','<option value="__unfiled">미분류</option>');
+  const refs=current().favorites;
+  const unfiled=refs.filter(r=>!folderPath(r.folderId).length).length;
+  $('categoryFilter').innerHTML='<option value="">전체 분류</option>'+
+    orderedFolders().map(f=>`<option value="${esc(f.id)}">${esc(folderLabel(f.id))}</option>`).join('')+
+    '<option value="__unfiled">미분류</option>';
   $('categoryFilter').value=activeFolder;
+  $('unfiledHint').hidden=!unfiled||activeFolder==='__unfiled';
+  $('unfiledHint').textContent='미분류 장소 보기';
 }
 function matchesFolder(ref){
   if(!activeFolder)return true;
   if(activeFolder==='__unfiled')return !folderPath(ref.folderId).length;
   return folderPath(ref.folderId).some(f=>f.id===activeFolder);
+}
+function matchesFavorite(ref){
+  if(!matchesFolder(ref))return false;
+  const filter=$('visitFilter').value, visited=satisfaction(ref)>0n;
+  return filter==='all'||(filter==='visited'?visited:!visited);
+}
+function refreshFavoriteFilter(){
+  if(view!=='favorites')return;
+  if(selected){
+    const ref=favoriteRef(selected);
+    if(!ref||!matchesFavorite(ref)){selected=null;renderDetail();}
+  }
+  renderCollection();updatePins(true);
 }
 function openAssign(ref,name=''){
   assigningRef=ref;
@@ -109,6 +127,7 @@ function closeFolderManager(){
   if(returnToAssign&&assigningRef){returnToAssign=false;openAssign(assigningRef);}
 }
 function initCategories(){
+  $('unfiledHint').onclick=()=>{activeFolder='__unfiled';$('visitFilter').value='all';refreshFavoriteFilter();};
   $('manageCategories').onclick=()=>openFolderManager();
   $('assignManage').onclick=()=>openFolderManager(true);
   $('closeCategories').onclick=closeFolderManager;
@@ -134,7 +153,8 @@ function initCategories(){
     }else folders().push({id:crypto.randomUUID(),name,parent});
     store();resetFolderForm();refreshCategoryTools();toast('분류를 저장했습니다.');
   };
-  $('categoryFilter').onchange=e=>{activeFolder=e.target.value;renderCollection();updatePins(true);};
+  $('categoryFilter').onchange=e=>{activeFolder=e.target.value;refreshFavoriteFilter();};
+  $('visitFilter').onchange=refreshFavoriteFilter;
   $('cancelAssign').onclick=()=>{$('assignDialog').close();assigningRef=null;};
   $('assignForm').onsubmit=e=>{
     e.preventDefault();if(!assigningRef)return;

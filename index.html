@@ -11,14 +11,17 @@
   <header class="header">
     <a class="brand" href="#discover" aria-label="모아지도 홈"><span class="brand-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M16 29s10-9.1 10-18a10 10 0 1 0-20 0c0 8.9 10 18 10 18Z" fill="currentColor"/><circle cx="16" cy="11" r="3.5" fill="white"/></svg></span><span>모아지도</span></a>
     <nav class="nav" aria-label="주 메뉴">
-      <button data-view="discover" class="active">지도 탐색</button>
+      <button data-view="explore" class="active">지도 탐색</button>
       <button data-view="favorites">즐겨찾기 <span id="favCount" class="count">0</span></button>
       <button data-view="itinerary">여행 일정</button>
     </nav>
     <button class="header-right" id="modeToggle" title="데이터 모드 전환"><span class="status-dot"></span><span id="modeLabel">예시 데이터</span></button>
   </header>
   <main class="workspace">
-    <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-controls="discoverySidebar" aria-expanded="true" aria-label="탐색 패널 접기" title="탐색 패널 접기"><span aria-hidden="true">‹</span></button>
+    <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-controls="discoverySidebar" aria-expanded="true" aria-label="탐색 패널 접기" title="탐색 패널 접기">
+      <span class="sheet-grip" aria-hidden="true"></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
     <aside class="sidebar" id="discoverySidebar">
       <button id="mobileSidebarClose" class="mobile-sidebar-close" type="button" aria-label="탐색 패널 접기" title="탐색 패널 접기">⌃</button>
       <div class="sidebar-head">
@@ -33,14 +36,33 @@
         <label for="categoryFilter">분류 보기</label>
         <select id="categoryFilter"><option value="">전체 분류</option></select>
         <button id="manageCategories" class="secondary" type="button">분류 관리</button>
+        <label for="visitFilter">방문 여부</label>
+        <select id="visitFilter">
+          <option value="all">전체 장소</option>
+          <option value="unvisited">아직 안 가본 곳</option>
+          <option value="visited">가본 곳</option>
+        </select>
+        <button id="unfiledHint" class="unfiled-hint" type="button" hidden></button>
       </div>
       <div id="sideList" class="side-list"></div>
       <div class="sidebar-footer"><span class="footer-pin">⌖</span> 축제 정보와 주변 장소를 한곳에서</div>
     </aside>
     <section class="map-area" aria-label="축제 지도">
       <div id="map" class="map"></div>
+      <div id="mapExploreTools" class="map-explore-tools">
+        <form id="mapLocationForm" class="map-location-form">
+          <input id="mapLocation" placeholder="지역 검색 (예: 부산 해운대)" aria-label="지도 지역 검색" required>
+          <button type="submit">이동</button>
+        </form>
+        <div class="map-category-options" aria-label="지도 장소 선택">
+          <button type="button" data-map-category="FD6">음식점</button>
+          <button type="button" data-map-category="CE7">카페</button>
+          <button type="button" data-map-category="festival">축제·행사</button>
+        </div>
+        <button type="button" id="searchMapArea" class="secondary">이 지도에서 검색</button>
+      </div>
       <div id="mapFallback" class="map-fallback"><svg viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid slice"><rect width="1000" height="800" fill="#c9e7ee"/><path d="M0 0H720L706 50 680 94 697 140 660 182 674 219 630 252 641 285 604 321 624 355 596 394 607 426 564 458 577 490 540 525 549 564 510 600 528 635 485 670 495 710 451 753 440 800H0Z" fill="#e9ebd9" stroke="#b4d6d6" stroke-width="4"/><g fill="#d5e4c9"><path d="M60 30 280 10 400 90 340 200 190 220 75 140Z"/><path d="m350 190 125-65 119 75-42 110-132 35-94-78Z"/><path d="m20 430 150-120 128 50 33 100-105 120-180-14Z"/><path d="m298 510 110-100 124 70-30 140-140 54Z"/></g><g fill="none" stroke="#fff" stroke-width="7"><path d="M-20 200Q220 250 420 195T685 124M-10 590Q210 510 385 460T600 370M130 -10Q190 170 280 310T465 810M-10 340Q230 310 380 360T600 410"/></g><g fill="none" stroke="#efc78e" stroke-width="3"><path d="M-10 340Q230 310 380 360T600 410M130 -10Q190 170 280 310T465 810"/></g><text x="755" y="390" fill="#6b9ead" font-size="20" letter-spacing="5">동 해</text></svg></div>
-      <div class="map-top"><div class="map-chip"><span class="live-icon">⌖</span><span id="mapLabel">축제 지도</span></div><button id="allPins" class="map-action">◎ <span>전체 위치 보기</span></button></div>
+      <div class="map-top"><div class="map-chip" hidden><span class="live-icon">⌖</span><span id="mapLabel">축제 지도</span></div><button id="allPins" class="map-action">◎ <span>전체 위치 보기</span></button></div>
       <button class="map-provider" id="mapProvider" type="button">지도 설정 · OpenStreetMap</button>
       <div class="offline-label">실제 지도 연결 중…</div>
       <div class="map-controls"><button id="zoomIn" aria-label="지도 확대">+</button><button id="zoomOut" aria-label="지도 축소">−</button><button id="recenter" aria-label="선택 위치로 이동">⌖</button></div>
@@ -86,6 +108,7 @@
   <script src="date-order.js"></script>
   <script src="map.js"></script>
   <script src="categories.js"></script>
+  <script src="explore.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

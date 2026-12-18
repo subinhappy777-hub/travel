@@ -94,6 +94,29 @@ http.createServer(async(req,res)=>{
     const url=new URL(req.url,'http://localhost'); const q=url.searchParams;
     if(req.method!=='GET') return json(res,405,{error:'GET 요청만 지원합니다.'});
     if(url.pathname==='/api/config') return json(res,200,{tour:!!(tourKey||standardKey),kakao:!!(restKey&&jsKey),kakaoRest:!!restKey,kakaoJsKey:jsKey||''});
+    if(url.pathname==='/api/geocode') {
+      if(!restKey)return json(res,503,{error:'카카오 REST 키가 필요합니다.'});
+      const query=(q.get('query')||'').trim();
+      if(!query||query.length>100)return json(res,400,{error:'지역명을 입력하세요.'});
+      const u=new URL('https://dapi.kakao.com/v2/local/search/address.json');
+      u.searchParams.set('query',query);u.searchParams.set('size','1');
+      const data=await upstream(u,{Authorization:`KakaoAK ${restKey}`});
+      const p=data.documents?.[0];
+      return json(res,p?200:404,p?{lat:Number(p.y),lng:Number(p.x),name:p.address_name}:{error:'지역을 찾지 못했습니다.'});
+    }
+    if(url.pathname==='/api/map-events') {
+      if(!tourKey&&!standardKey)return json(res,503,{error:'축제 API 키가 필요합니다.'});
+      const lat=Number(q.get('y')),lng=Number(q.get('x'));
+      if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat<33||lat>39||lng<124||lng>132)return json(res,400,{error:'대한민국 지역을 선택하세요.'});
+      const distance=e=>{
+        const rad=n=>n*Math.PI/180;
+        const a=Math.sin(rad(e.lat-lat)/2)**2+Math.cos(rad(lat))*Math.cos(rad(e.lat))*Math.sin(rad(e.lng-lng)/2)**2;
+        return 6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+      };
+      const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date()).replaceAll('-','');
+      const list=(await orderedFestivals(day)).map(e=>({...e,distance:Math.round(distance(e))})).filter(e=>e.distance<=3000);
+      return json(res,200,{items:list});
+    }
     if(url.pathname==='/api/events') {
       if(!tourKey&&!standardKey) return json(res,503,{error:'축제 API 키가 필요합니다.'});
       const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date()).replaceAll('-','');

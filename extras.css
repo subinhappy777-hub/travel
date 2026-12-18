@@ -22,6 +22,7 @@ dialog .secondary{flex:1}
 .category-tools[hidden],button[hidden]{display:none}
 .category-tools select,dialog select{border:1px solid var(--line);border-radius:9px;background:#fafbf8;color:var(--ink);padding:8px;min-width:0}
 .category-tools select{flex:1}
+.category-tools .unfiled-hint{width:100%;text-align:left;border:0;background:#edf3eb;color:var(--green);padding:8px;border-radius:8px;font-size:11px}
 dialog select{display:block;width:100%;margin-top:5px}
 .category-tree{max-height:220px;overflow:auto;border-bottom:1px solid var(--line);padding-bottom:8px}
 .category-tree-row{display:flex;align-items:center;gap:6px;padding:7px 0 7px calc(var(--depth) * 16px);border-bottom:1px solid var(--line);font-size:13px}
@@ -37,5 +38,48 @@ dialog select{display:block;width:100%;margin-top:5px}
 #categoryForm[hidden]{display:none}
 #categoryContext{margin:12px 0 0}
 .visited-badge{display:inline-block;margin-top:6px;padding:3px 7px;border-radius:12px;background:#e1eee3;color:#285c43;font-size:11px;font-weight:700}
-.collection-actions .visit-toggle{border:1px solid var(--line);border-radius:12px;padding:5px 8px;white-space:nowrap}
-.collection-actions .visit-toggle[aria-pressed="true"]{background:#e1eee3;color:#285c43}
+.collection-card:has(.collection-main){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:5px 8px}
+.collection-main{flex:1;min-width:0}
+.collection-main .collection-select{display:block;width:100%}
+.collection-card:has(.collection-main) .collection-actions{grid-column:1 / -1;flex-direction:row;justify-content:flex-end;gap:10px}
+.collection-card:has(.collection-main) .collection-actions button{padding:3px 0}
+.thumb-counter{display:inline-flex;align-items:center;gap:5px;flex-shrink:0;border:1px solid #d9e5d8;border-radius:9px;padding:5px 9px;background:#e7f0e5;color:var(--green);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.thumb-counter svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.thumb-counter.filled svg{fill:currentColor}
+.thumb-counter:hover{background:#d9ead9}
+.map-explore-tools{position:absolute;z-index:410;top:125px;left:24px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:calc(100% - 84px)}
+.map-location-form,.map-category-options{display:flex;gap:5px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:5px;box-shadow:0 3px 12px #344b3920}
+.map-location-form input{min-width:0;width:165px;border:0;background:transparent;padding:6px;font-size:13px}
+.map-location-form button,.map-category-options button{border:0;border-radius:7px;background:#f0f4ee;color:var(--green);font-size:12px;font-weight:700;padding:7px 10px}
+.map-category-options button.active{background:var(--green);color:white}
+#searchMapArea{box-shadow:0 3px 12px #344b3920;padding:7px 10px}
+.map-top .map-action{margin-left:auto}
+.thumb-low{--thumb-color:#287c70}
+.thumb-medium{--thumb-color:#a65d12}
+.thumb-high{--thumb-color:#7950a5}
+.map-marker.thumb-pin,.kakao-pin.thumb-pin,.thumb-legend i{background:var(--thumb-color)}
+.map-marker.thumb-pin.active{box-shadow:0 0 0 6px #ffffffa8,0 3px 12px #263a3055}
+.kakao-pin.thumb-pin.chosen{outline:3px solid #fff;box-shadow:0 0 0 5px var(--thumb-color)}
+.detail-title-row h2,.detail-title-row h3{flex:1;min-width:0}
+.detail-thumb{align-self:flex-start}
+@media(max-width:850px){.map-explore-tools{left:12px;top:106px}.map-category-options button{padding:6px 8px}}
+.sidebar-toggle{
+  color:var(--green);background:linear-gradient(180deg,#fff,#f1f6ef);
+  border:1px solid #cbdccc;box-shadow:0 3px 10px #294d3826;
+  transition:background .18s,box-shadow .18s
+}
+.sidebar-toggle:hover{background:#e8f2e7;box-shadow:0 4px 14px #294d3833}
+.sidebar-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform:rotate(90deg)}
+.sidebar-toggle[aria-expanded="false"] svg{transform:rotate(-90deg)}
+.sheet-grip{display:none}
+@media(max-width:620px){
+  .workspace .sidebar-toggle,.workspace.sidebar-collapsed .sidebar-toggle{
+    display:flex;align-items:center;justify-content:center;gap:8px;width:78px;height:30px;
+    border-radius:16px;background:#fff;box-shadow:0 2px 9px #28443430
+  }
+  .sidebar-toggle .sheet-grip{
+    display:block;width:23px;height:4px;border-radius:8px;background:#a2b7a7
+  }
+  .sidebar-toggle svg{width:17px;height:17px;transform:none}
+  .sidebar-toggle[aria-expanded="false"] svg{transform:rotate(180deg)}
+}

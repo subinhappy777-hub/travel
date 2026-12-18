@@ -15,8 +15,7 @@
 @media(max-width:620px){
  .sidebar-toggle,.sidebar-collapsed .sidebar-toggle{left:12px;top:12px;transform:none;height:42px;width:36px}
  .map-top,.sidebar-collapsed .map-top{left:56px}
- .mobile-sidebar-close{display:grid;place-items:center;position:absolute;top:14px;right:14px;width:34px;height:34px;border:1px solid #dce3d9;border-radius:9px;background:white;color:var(--green);font-size:20px}
- .sidebar-head{padding-right:54px}
+ .mobile-sidebar-close{display:none}
  .sidebar-collapsed .map-area{height:calc(100dvh - 100px);min-height:320px}
 }
 .rating-notice{font-size:12px;line-height:1.5;color:var(--muted);margin:8px 0}.detail .notice a{display:inline-block;margin-top:8px;color:var(--green);text-decoration:underline}
@@ -33,3 +32,19 @@
 .map-area:has(.kakao-map) .offline-label{display:none}
 #mapSettings a{color:var(--green);font-size:13px}
 @media(max-width:850px){.map-provider{left:12px;top:62px}.offline-label{left:12px;top:100px}}
+@media(max-width:620px){
+ body{height:100dvh;display:flex;flex-direction:column}
+ .header{flex-shrink:0}
+ .workspace{--sheet-height:46%;flex:1;height:auto;min-height:0;overflow:hidden}
+ .workspace .map-area,.sidebar-collapsed .map-area{flex:1;height:auto;min-height:0}
+ .workspace .sidebar{flex:0 0 var(--sheet-height);height:var(--sheet-height);min-height:0;overflow:auto;border-right:0;border-top:1px solid var(--line)}
+ .workspace.sidebar-collapsed .sidebar{display:none}
+ .sidebar .side-list{overflow:visible;max-height:none;flex:none}
+ .sidebar .sidebar-head{padding-top:20px}
+ .workspace .sidebar-toggle,.workspace.sidebar-collapsed .sidebar-toggle{
+   left:50%;top:auto;bottom:calc(var(--sheet-height) - 14px);transform:translateX(-50%);
+   width:66px;height:28px;border-radius:12px;touch-action:none;cursor:ns-resize
+ }
+ .workspace.sidebar-collapsed .sidebar-toggle{bottom:10px}
+ .map-top,.sidebar-collapsed .map-top{left:12px}
+}

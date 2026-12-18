@@ -44,6 +44,10 @@ class TravelMap {
     else this.render();
   }
   setPoints(points) {this.points = points; this.render();}
+  getCenter() {
+    if(this.kakao){const p=this.kakao.getCenter();return [p.getLat(),p.getLng()];}
+    return [...this.center];
+  }
   fit(points) {
     if(!points.length) return;
     const lat = points.reduce((s,p)=>s+Number(p.lat),0)/points.length, lng = points.reduce((s,p)=>s+Number(p.lng),0)/points.length;
@@ -66,9 +70,9 @@ class TravelMap {
       if(x < -50 || y < -50 || x>w+50 || y>h+50) continue;
       const b=document.createElement('button'); b.className='pin-wrap'; b.title=p.name;
       b.style.left=`${x}px`;b.style.top=`${y}px`;
-      const pin=document.createElement('div');pin.className=`map-marker ${p.active?'active':''} ${p.kind==='place'?'place-pin':''}`;
+      const pin=document.createElement('div');pin.className=`map-marker ${p.active?'active':''} ${p.kind==='place'?'place-pin':''} ${p.thumbLevel?'thumb-pin thumb-'+p.thumbLevel:''}`;
       const s=document.createElement('span');s.textContent=p.kind==='place'?'☕':'✦';pin.append(s);b.append(pin);
-      if(p.active){const label=document.createElement('div');label.className='pin-label';label.textContent=p.name;b.append(label);}
+      if(p.active||p.thumbLevel){const label=document.createElement('div');label.className='pin-label';label.textContent=(p.active?p.name+' · ':'')+(p.thumbLevel?'👍 '+p.thumbCountText:'');b.append(label);}
       b.addEventListener('click',()=>this.onSelect(p));this.markers.append(b);
     }
   }
@@ -144,7 +148,7 @@ class TravelMap {
     for(const overlay of this.overlays||[]) overlay.setMap(null);
     this.overlays=[];
     for(const p of this.points) {
-      const b=document.createElement('button');b.className=`kakao-pin ${p.active?'chosen':''}`;b.textContent=p.name;
+      const b=document.createElement('button');b.className=`kakao-pin ${p.active?'chosen':''} ${p.thumbLevel?'thumb-pin thumb-'+p.thumbLevel:''}`;b.textContent=p.name+(p.thumbLevel?' · 👍 '+p.thumbCountText:'');
       b.addEventListener('click',()=>this.onSelect(p));
       const overlay=new kakao.maps.CustomOverlay({position:new kakao.maps.LatLng(p.lat,p.lng),content:b, yAnchor:1});
       overlay.setMap(this.kakao);this.overlays.push(overlay);
