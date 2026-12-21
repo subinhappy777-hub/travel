@@ -23,7 +23,7 @@ try {const raw=JSON.parse(localStorage.getItem('moa-map-v1')||'null');if(raw?.de
 const store=()=>{try{localStorage.setItem('moa-map-v1',JSON.stringify(saved));}catch{toast('브라우저 저장 공간을 확인하세요.');}};
 const current=()=>saved[mode];
 const keyOf=o=>`${o.kind||'event'}:${o.id}`;
-const reference=o=>o.kind==='place'?{kind:'place',id:o.id,eventId:o.eventId,category:o.category,radius:o.radius,url:o.url,...(o.searchCenter?{searchCenter:o.searchCenter}:{})}:{kind:'event',id:o.id};
+const reference=o=>o.kind==='place'?{kind:'place',id:o.id,eventId:o.eventId,category:o.category,radius:o.radius,url:o.url,...(o.searchCenter?{searchCenter:o.searchCenter}:{}),...(o.snapshot?{snapshot:o.snapshot}:{})}:{kind:'event',id:o.id};
 const isSaved=o=>current().favorites.some(r=>keyOf(r)===keyOf(o));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dateText=s=>/^\d{8}$/.test(s||'')?`${s.slice(0,4)}.${s.slice(4,6)}.${s.slice(6,8)}`:'미정';
@@ -35,6 +35,7 @@ let toastTimer;
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2600);}
 async function api(url){const r=await fetch(url);const data=await r.json();if(!r.ok)throw new Error(data.error||'요청 실패');return data;}
 const map=new TravelMap($('map'),p=>{if(p.kind==='place'){const found=nearby.find(x=>x.id===p.id)||mapResults.find(x=>x.kind==='place'&&x.id===p.id)||rows.find(x=>x.item?.id===p.id)?.item;if(found){selectedPlace(found);}}else{const e=mapResults.find(x=>x.kind==='event'&&x.id===p.id)||events.find(x=>x.id===p.id)||rows.find(x=>x.item?.id===p.id)?.item;if(e) selectEvent(e);}});
+map.onCoordinate=point=>{if(view==='explore')searchMapArea(point);};
 function setMapBackdrop(address){$('mapFallback').style.backgroundImage=`url('${String(address||'').includes('강릉')?'map-preview.svg':'map-grid.svg'}')`;}
 function demoNearby(e,category,range){
   const rad=n=>n*Math.PI/180;
@@ -50,10 +51,11 @@ async function getPlaces(e,category,range){
     throw new Error('카카오 REST 키를 .env의 KAKAO_REST_KEY에 설정하세요.');
   }
   const q=new URLSearchParams({x:e.lng,y:e.lat,radius:range,category});
-  const data=await api('/api/places?'+q);return data.items.map(p=>({...p,eventId:e.id,radius:range}));
+  const data=await api('/api/places?'+q);return data.items.map(p=>({...p,type:mapCategoryNames[category],eventId:e.id,radius:range,...(e.kind==='place'?{searchCenter:{lat:e.lat,lng:e.lng}}:{})}));
 }
 async function resolve(ref){
   if(ref.kind==='event')return mode==='demo'?demos.find(e=>e.id===ref.id):await api('/api/event?id='+encodeURIComponent(ref.id));
+  if(ref.snapshot)return {...ref.snapshot,kind:'place',snapshot:ref.snapshot};
   if(ref.searchCenter){
     const places=await getPlaces(ref.searchCenter,ref.category,ref.radius||3000);
     const p=places.find(p=>p.id===ref.id);return p?{...p,searchCenter:ref.searchCenter}:null;
@@ -62,7 +64,7 @@ async function resolve(ref){
   const places=await getPlaces(e,ref.category,ref.radius||2000);return places.find(p=>p.id===ref.id)||null;
 }
 function updatePins(all=false){
-  let list=view==='explore'?mapResults:view==='discover'?filtered():rows.filter(r=>view!=='favorites'||matchesFavorite(r.ref)).map(r=>r.item).filter(Boolean);
+  let list=view==='explore'?mapResults:view==='discover'?filtered():rows.filter(r=>!['favorites','records'].includes(view)||matchesFavorite(r.ref)).map(r=>r.item).filter(Boolean);
   if(view==='discover'&&!all)list=selected?[selected]:[];
   const points=[...list.map(e=>({...e,active:selected&&keyOf(e)===keyOf(selected)})),...(nearOpen?nearby:[])].map(e=>{
     const ref=favoriteRef(e), count=ref?satisfaction(ref):0n;
@@ -70,7 +72,22 @@ function updatePins(all=false){
   });
   map.setPoints(points);
 }
-function favoriteRef(e){return current().favorites.find(r=>keyOf(r)===keyOf(e));}
+function recordList(){
+  const data=current();if(!Array.isArray(data.records))data.records=[];return data.records;
+}
+function migrateVisitedRecords(){
+  let changed=false;
+  for(const data of Object.values(saved)){
+    if(!Array.isArray(data.favorites))continue;
+    if(!Array.isArray(data.records))data.records=[];
+    const visited=data.favorites.filter(r=>satisfaction(r)>0n);
+    if(!visited.length)continue;
+    for(const ref of visited)if(!data.records.some(r=>keyOf(r)===keyOf(ref)))data.records.push(ref);
+    data.favorites=data.favorites.filter(r=>satisfaction(r)===0n);changed=true;
+  }
+  if(changed)store();
+}
+function favoriteRef(e){return current().favorites.find(r=>keyOf(r)===keyOf(e))||recordList().find(r=>keyOf(r)===keyOf(e));}
 function attachDetailThumb(container,e){
   const ref=favoriteRef(e);if(!ref)return;
   const action=document.createElement('button');
@@ -80,7 +97,18 @@ function attachDetailThumb(container,e){
   action.append(count);
   action.setAttribute('aria-label','따봉 추가 · 현재 '+count.textContent+'회');
   action.onclick=()=>addThumb(ref,action,count);
-  container.append(action);
+  const group=document.createElement('div');
+  group.className='thumb-controls';
+  group.append(action);
+  if(satisfaction(ref)>0n){
+    const undo=document.createElement('button');
+    undo.type='button';undo.className='thumb-undo';undo.textContent='−';
+    undo.setAttribute('aria-label','따봉 1개 취소');
+    undo.title='따봉 1개 취소';
+    undo.onclick=()=>removeThumb(ref);
+    group.append(undo);
+  }
+  container.append(group);
 }
 function filtered(){
   const q=$('search').value.trim().toLowerCase(),region=$('region').value,district=$('district').value,period=$('period').value;
@@ -114,12 +142,12 @@ function renderDetail(){
   if(!e){$('detail').hidden=true;return;}
   $('detail').hidden=false;
   if(e.kind==='place'){
-    $('detail').innerHTML=`<div class="detail-body"><span class="tag">${esc(e.type||'주변 장소')}</span><div class="detail-title-row"><h2>${esc(e.name)}</h2><button class="star-btn ${isSaved(e)?'saved':''}" id="toggleFav" aria-label="즐겨찾기">${isSaved(e)?'★':'☆'}</button></div><div class="detail-line"><b>⌖</b>${esc(e.address)}</div><div class="detail-actions"><button class="primary" id="addSchedule">＋ 일정에 추가</button><button class="secondary" id="backEvent">축제로</button></div>${e.url?`<div class="notice"><a href="${esc(safeUrl(e.url))}" target="_blank" rel="noopener">카카오맵에서 보기 ↗</a></div>`:''}</div>`;
-    if(view==='explore')$('backEvent').textContent='검색 결과로';
-    $('backEvent').onclick=()=>{if(view==='explore'){resetMapSelection();return;}const event=events.find(x=>x.id===e.eventId);if(event)selectEvent(event);else{selected=null;renderDetail();}};
+$('detail').innerHTML=`<div class="detail-body"><span class="tag">${esc(e.type||'주변 장소')}</span><div class="detail-title-row"><h2>${esc(e.name)}</h2><button class="star-btn ${isSaved(e)?'saved':''}" id="toggleFav" aria-label="관심">${isSaved(e)?'★':'☆'}</button></div><div class="detail-line"><b>⌖</b>${esc(e.address)}</div><div class="detail-actions"><button class="primary" id="addSchedule" aria-label="일정에 추가">＋ 일정</button><button class="secondary" id="backEvent">축제로</button></div>${e.url?`<div class="notice"><a href="${esc(safeUrl(e.url))}" target="_blank" rel="noopener">카카오맵에서 보기 ↗</a></div>`:''}</div>`;
+    if(view==='explore')$('backEvent').remove();
+    else $('backEvent').onclick=()=>{const event=events.find(x=>x.id===e.eventId);if(event)selectEvent(event);else{selected=null;renderDetail();}};
   }else{
-    $('detail').innerHTML=`<div class="detail-cover"><img src="${esc(safeImage(imgFor(e)))}" alt=""><div class="cover-shade"></div><span class="cover-tag">● ${status(e)} · 축제</span></div><div class="detail-body"><div class="detail-title-row"><h2>${esc(e.name)}</h2><button class="star-btn ${isSaved(e)?'saved':''}" id="toggleFav" aria-label="즐겨찾기">${isSaved(e)?'★':'☆'}</button></div><div class="detail-line"><b>▦</b>${dateText(e.start)} – ${dateText(e.end)}</div><div class="detail-line"><b>⌖</b>${esc(e.address||'장소 정보 없음')}</div>${e.overview?`<details class="overview"><summary>축제 소개</summary>${esc(e.overview.replace(/<[^>]*>/g,' '))}</details>`:''}<div class="detail-actions"><button class="primary" id="openNearby">⌕ 주변 맛집 보기</button><button class="secondary" id="addSchedule">＋ 일정</button></div></div>`;
-    $('openNearby').onclick=()=>{nearEvent=e;nearOpen=true;renderDetail();loadNearby();};
+    $('detail').innerHTML=`<div class="detail-cover"><img src="${esc(safeImage(imgFor(e)))}" alt=""><div class="cover-shade"></div><span class="cover-tag">● ${status(e)} · 축제</span></div><div class="detail-body"><div class="detail-title-row"><h2>${esc(e.name)}</h2><button class="star-btn ${isSaved(e)?'saved':''}" id="toggleFav" aria-label="관심">${isSaved(e)?'★':'☆'}</button></div><div class="detail-line"><b>▦</b>${dateText(e.start)} – ${dateText(e.end)}</div><div class="detail-line"><b>⌖</b>${esc(e.address||'장소 정보 없음')}</div>${e.overview?`<details class="overview"><summary>축제 소개</summary>${esc(e.overview.replace(/<[^>]*>/g,' '))}</details>`:''}<div class="detail-actions"><button class="primary" id="openNearby">⌕ 주변 맛집 보기</button><button class="secondary" id="addSchedule">＋ 일정</button></div></div>`;
+    $('openNearby').onclick=()=>openNearbyFor(e,'FD6');
   }
     if(e.kind==='place') {
       const body=$('detail').querySelector('.detail-body');
@@ -128,25 +156,33 @@ function renderDetail(){
       note.className='rating-notice';
       note.textContent=e.description||'카카오맵에서 장소 정보와 방문자 리뷰를 확인하세요.';
       body.querySelector('.detail-actions').before(note);
-      const link=body.querySelector('.notice a');
-      if(link) {
-        link.textContent='카카오맵 장소 정보·리뷰 보기 ↗';
-        link.className='secondary map-review-link';
-        body.querySelector('.detail-actions').before(link);
-      } else {
-        const searchLink=document.createElement('a');
-        searchLink.className='secondary map-review-link';
-        searchLink.href='https://map.kakao.com/link/search/'+encodeURIComponent(e.name);
-        searchLink.target='_blank'; searchLink.rel='noopener noreferrer';
-        searchLink.textContent='카카오맵에서 식당 이름 검색 ↗';
-        note.after(searchLink);
-      }
+      body.querySelector('.notice a')?.closest('.notice')?.remove();
+    }
+    const savedRef=favoriteRef(e);
+    attachKakaoPlaceLink($('detail').querySelector('.detail-title-row'),e);
+    attachRouteAction(e,$('detail').querySelector('.detail-actions'));
+    {
+      const parking=document.createElement('button');parking.type='button';parking.className='secondary parking-action';
+      parking.textContent='주변 주차장';parking.onclick=()=>openNearbyFor(e,'PK6');
+      const actions=$('detail').querySelector('.detail-actions');
+      if(e.kind==='place')actions.append(parking);
+      else{parking.classList.add('detail-assign');actions.after(parking);}
+    }
+    if(savedRef){
+      const assign=document.createElement('button');
+      assign.type='button';assign.className='secondary detail-assign';
+      assign.textContent='분류 설정';
+      assign.onclick=()=>openAssign(savedRef,e.name);
+      $('detail').querySelector('.detail-actions').after(assign);
     }
     if(e.kind!=='place'&&e.source){
       const source=document.createElement('div');source.className='notice';source.textContent='출처 · '+e.source;
       $('detail').querySelector('.detail-body')?.append(source);
     }
-    $('toggleFav').onclick=()=>toggleFavorite(e);$('addSchedule').onclick=()=>openSchedule(e);
+    const favoriteButton=$('toggleFav');
+    if(recordList().some(r=>keyOf(r)===keyOf(e)))favoriteButton?.remove();
+    else if(favoriteButton)favoriteButton.onclick=()=>toggleFavorite(e);
+    $('addSchedule').onclick=()=>openSchedule(e);
   $('detail').querySelector('img')?.addEventListener('error',ev=>{ev.target.src='coast.svg';},{once:true});
 }
 async function selectEvent(e){
@@ -164,13 +200,16 @@ function selectedPlace(p){
 }
 function toggleFavorite(e){
   const idx=current().favorites.findIndex(r=>keyOf(r)===keyOf(e));
+  if(idx<0&&recordList().some(r=>keyOf(r)===keyOf(e))){toast('이미 기록에 저장된 장소입니다.');return;}
   let added=null;
-  if(idx>=0){current().favorites.splice(idx,1);toast('즐겨찾기에서 삭제했습니다.');}else{added=reference(e);current().favorites.push(added);toast('즐겨찾기에 추가했습니다.');}
+  if(idx>=0){current().favorites.splice(idx,1);toast('관심 목록에서 삭제했습니다.');}else{added=reference(e);current().favorites.push(added);toast('관심 목록에 추가했습니다.');}
   store();$('favCount').textContent=current().favorites.length;renderDetail();if(view==='explore')renderMapResults();else if(view==='discover')renderList();else renderCollection();if(nearOpen)renderNearby();updatePins(true);
-  if(added)openAssign(added,e.name);
+}
+function openNearbyFor(e,category='FD6'){
+  nearEvent=e;nearCategory=category;nearOpen=true;nearbySelected=null;renderDetail();loadNearby();
 }
 async function loadNearby(){
-  const e=selected?.kind==='event'?selected:events.find(x=>x.id===selected?.eventId);if(!e)return;
+  const e=nearEvent||selected;if(!e)return;
   const seq=++nearSeq;nearby=[];renderNearby('검색 중입니다…');updatePins();
   try{const places=await getPlaces(e,nearCategory,radius);if(seq!==nearSeq||!nearOpen)return;nearby=places;renderNearby();updatePins();}catch(err){if(seq===nearSeq)renderNearby(err.message);}
 }
@@ -187,11 +226,10 @@ function renderNearby(message=''){
     const p=nearbySelected;
     panel.innerHTML=`<div class="nearby-head"><button class="nearby-back" id="backNearby" type="button">← 주변 장소로</button><button class="close" id="closeNearby" aria-label="닫기">×</button></div>
       <div class="nearby-place-detail"><span class="tag">${esc(p.type|| (p.category==='CE7'?'카페':'음식점'))}</span>
-      <div class="detail-title-row"><h3>${esc(p.name)}</h3><button class="star-btn ${isSaved(p)?'saved':''}" id="nearFav" aria-label="즐겨찾기">${isSaved(p)?'★':'☆'}</button></div>
+      <div class="detail-title-row"><h3>${esc(p.name)}</h3><button class="star-btn ${isSaved(p)?'saved':''}" id="nearFav" aria-label="관심">${isSaved(p)?'★':'☆'}</button></div>
       <p class="detail-line"><b>⌖</b>${esc(p.address||'주소 정보 없음')}</p>
-      <p class="notice">축제에서 ${p.distance}m</p>
+      <p class="notice">선택한 위치에서 ${p.distance}m</p>
       ${p.description?`<p class="place-description">${esc(p.description)}</p>`:''}
-      ${p.url?`<a class="secondary map-review-link" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">카카오맵 장소 정보·리뷰 보기 ↗</a>`:`<a class="secondary map-review-link" href="https://map.kakao.com/link/search/${encodeURIComponent(p.name)}" target="_blank" rel="noopener">카카오맵에서 장소 검색 ↗</a>`}
       <button class="primary" id="nearSchedule">＋ 일정에 추가</button></div>`;
     $('backNearby').onclick=()=>{
       nearbySelected=null;
@@ -202,11 +240,12 @@ function renderNearby(message=''){
     };
     $('closeNearby').onclick=closeNearbyPanel;
     $('nearFav').onclick=()=>toggleFavorite(p);
+    attachKakaoPlaceLink(panel.querySelector('.detail-title-row'),p);
     attachDetailThumb(panel.querySelector('.detail-title-row'),p);
     $('nearSchedule').onclick=()=>openSchedule(p);
     return;
   }
-  panel.innerHTML=`<div class="nearby-head"><h3>주변 장소</h3><button class="close" id="closeNearby" aria-label="닫기">×</button></div><div class="nearby-filters"><button data-cat="FD6" class="${nearCategory==='FD6'?'active':''}">음식점</button><button data-cat="CE7" class="${nearCategory==='CE7'?'active':''}">카페</button><select id="radius" aria-label="검색 반경">${[1000,2000,3000].map(r=>`<option value="${r}" ${r===radius?'selected':''}>${r/1000}km</option>`).join('')}</select></div><div class="notice">${mode==='demo'?'선별 장소 · ':''}${mode==='live'?'카카오맵 오픈 API · ':''}거리순</div>${message?`<div class="empty">${esc(message)}</div>`:nearby.map((p,i)=>`<div class="place-row"><button class="place-name" data-place="${i}">${esc(p.name)}<small>${p.distance}m · ${esc(p.type||p.category)}</small></button><button class="star-btn ${isSaved(p)?'saved':''}" data-star="${i}" aria-label="즐겨찾기">${isSaved(p)?'★':'☆'}</button></div>`).join('')||'<div class="empty">주변 검색 결과가 없습니다.</div>'}`;
+  panel.innerHTML=`<div class="nearby-head"><h3>주변 장소</h3><button class="close" id="closeNearby" aria-label="닫기">×</button></div><div class="nearby-filters"><button data-cat="FD6" class="${nearCategory==='FD6'?'active':''}">음식점</button><button data-cat="CE7" class="${nearCategory==='CE7'?'active':''}">카페</button><button data-cat="PK6" class="${nearCategory==='PK6'?'active':''}">주차장</button><select id="radius" aria-label="검색 반경">${[1000,2000,3000].map(r=>`<option value="${r}" ${r===radius?'selected':''}>${r/1000}km</option>`).join('')}</select></div><div class="notice">${mode==='demo'?'선별 장소 · ':''}${mode==='live'?'카카오맵 오픈 API · ':''}거리순</div>${message?`<div class="empty">${esc(message)}</div>`:nearby.map((p,i)=>`<div class="place-row"><button class="place-name" data-place="${i}">${esc(p.name)}<small>${p.distance}m · ${esc(p.type||p.category)}</small></button><button class="star-btn ${isSaved(p)?'saved':''}" data-star="${i}" aria-label="관심">${isSaved(p)?'★':'☆'}</button></div>`).join('')||'<div class="empty">주변 검색 결과가 없습니다.</div>'}`;
   const ratingNote=document.createElement('div');
   ratingNote.className='rating-notice';
   const notice=panel.querySelector('.notice');
@@ -219,24 +258,55 @@ function renderNearby(message=''){
   panel.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>selectedPlace(nearby[Number(b.dataset.place)]));
   panel.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>toggleFavorite(nearby[Number(b.dataset.star)]));
 }
-function openSchedule(e){pendingSchedule=e;$('scheduleName').textContent=e.name;$('visitDate').value=e.kind!=='place'&&/^\d{8}$/.test(e.start||'')?`${e.start.slice(0,4)}-${e.start.slice(4,6)}-${e.start.slice(6)}`:today();$('visitNote').value='';$('scheduleDialog').showModal();}
+function openSchedule(e){
+  pendingSchedule=e;$('scheduleName').textContent=e.name;
+  $('visitDate').value=selectedPlanDate||(e.kind!=='place'&&/^\d{8}$/.test(e.start||'')?`${e.start.slice(0,4)}-${e.start.slice(4,6)}-${e.start.slice(6)}`:today());
+  $('visitNote').value='';$('scheduleDialog').showModal();
+}
 $('cancelSchedule').onclick=()=>$('scheduleDialog').close();
-$('scheduleForm').onsubmit=ev=>{ev.preventDefault();if(!pendingSchedule)return;current().schedule.push({...reference(pendingSchedule),entryId:crypto.randomUUID(),date:$('visitDate').value,time:$('visitTime').value,note:$('visitNote').value});store();$('scheduleDialog').close();toast('여행 일정에 추가했습니다.');if(view==='itinerary')renderCollection();};
+$('scheduleForm').onsubmit=ev=>{ev.preventDefault();if(!pendingSchedule)return;const date=$('visitDate').value;current().schedule.push({...reference(pendingSchedule),entryId:crypto.randomUUID(),date,time:$('visitTime').value,note:$('visitNote').value});selectedPlanDate=date;calendarMonth=monthOf(date);store();$('scheduleDialog').close();toast('여행 일정에 추가했습니다.');if(view==='itinerary')renderTripDashboard('itinerary');};
 const thumbIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4Zm0 10h10.5a2 2 0 0 0 1.95-1.55l1.5-6.5A2.4 2.4 0 0 0 18.6 9H14l.7-4.1A2.5 2.5 0 0 0 12.2 2L7 10"/></svg>';
 function satisfaction(ref){
   const value=ref.thumbCount??ref.rating??(ref.liked?5:0);
   return /^\d+$/.test(String(value))?BigInt(value):0n;
 }
+function removeThumb(ref){
+  const count=satisfaction(ref);
+  if(count===0n)return;
+  ref.thumbCount=String(count-1n);
+  delete ref.rating;delete ref.liked;
+  if(count===1n){
+    const records=recordList(),index=records.indexOf(ref);
+    if(index>=0){
+      records.splice(index,1);
+      delete ref.visitedAt;
+      if(!current().favorites.some(r=>keyOf(r)===keyOf(ref)))current().favorites.push(ref);
+      $('favCount').textContent=current().favorites.length;
+      activeFolder='';store();toast('마지막 따봉을 취소해 관심으로 이동했습니다.');
+      openView('favorites');return;
+    }
+  }
+  store();renderDetail();
+  if(nearOpen)renderNearby();
+  if(['favorites','records'].includes(view))renderCollection();
+  updatePins(true);toast('따봉 1개를 취소했습니다.');
+}
 function addThumb(ref,button,countLabel){
   ref.thumbCount=String(satisfaction(ref)+1n);
   ref.visitedAt=ref.visitedAt||today();
   delete ref.rating;delete ref.liked;
+  const index=current().favorites.indexOf(ref);
+  if(index>=0){
+    current().favorites.splice(index,1);
+    if(!recordList().some(r=>keyOf(r)===keyOf(ref)))recordList().push(ref);
+    $('favCount').textContent=current().favorites.length;activeFolder='';
+    store();toast('분류를 유지해 기록으로 이동했습니다.');openView('records');return;
+  }
   store();
   countLabel.textContent=String(ref.thumbCount);
   button.classList.add('filled');
   button.setAttribute('aria-label','따봉 추가 · 현재 '+ref.thumbCount+'회');
-  if(view==='favorites'&&$('visitFilter').value!=='all')refreshFavoriteFilter();
-  else updatePins(true);
+  updatePins(true);
 }
 function renderCollection(){
   const itinerary=view==='itinerary';
@@ -248,8 +318,9 @@ function renderCollection(){
   }
   $('resultCount').textContent=`${visible.length}개`;
   refreshCategoryTools();
-  $('sideList').innerHTML=visible.map(({r,i})=>{const e=r.item;return `<div class="collection-card"><button class="collection-select" data-row="${i}"><span class="tag">${r.ref.kind==='place'?'장소':'축제'}</span><div class="card-title">${esc(e?.name||'현재 정보를 불러올 수 없는 장소')}</div><div class="card-meta">${itinerary?`${esc(r.ref.date)} ${esc(r.ref.time)} · `:''}${esc(e?.address||r.ref.id)}</div>${itinerary&&r.ref.note?`<div class="card-meta">${esc(r.ref.note)}</div>`:''}</button><div class="collection-actions">${!itinerary?`<button class="remove-btn" data-assign="${i}">분류</button>`:''}<button class="remove-btn" data-remove="${i}">삭제</button></div></div>`;}).join('')||`<div class="empty">${itinerary?'아직 여행 일정이 없습니다.':activeFolder?'이 분류에 저장한 장소가 없습니다.':'아직 즐겨찾기가 없습니다.'}<br>${activeFolder&&!itinerary?'다른 분류를 선택해 보세요.':'지도 탐색에서 장소를 추가하세요.'}</div>`;
-  $('sideList').querySelectorAll('[data-assign]').forEach(b=>b.onclick=()=>{const r=rows[Number(b.dataset.assign)];openAssign(r.ref,r.item?.name);});
+  $('sideList').innerHTML=visible.map(({r,i})=>{const e=r.item;return `<div class="collection-card"><button class="collection-select" data-row="${i}"><span class="tag">${r.ref.kind==='place'?'장소':'축제'}</span><div class="card-title">${esc(e?.name||'현재 정보를 불러올 수 없는 장소')}</div><div class="card-meta">${itinerary?`${esc(r.ref.date)} ${esc(r.ref.time)} · `:''}${esc(e?.address||r.ref.id)}</div>${view==='records'&&r.ref.visitedAt?`<div class="card-meta">기록일 ${esc(r.ref.visitedAt)}</div>`:''}${itinerary&&r.ref.note?`<div class="card-meta">${esc(r.ref.note)}</div>`:''}</button><div class="collection-actions">${!itinerary?`<button class="remove-btn" data-assign="${i}">분류</button>`:''}<button class="remove-btn" data-remove="${i}">삭제</button></div></div>`;}).join('')||`<div class="empty">${itinerary?'아직 여행 일정이 없습니다.':activeFolder?'이 분류에 저장한 장소가 없습니다.':view==='records'?'아직 기록이 없습니다. 관심에서 따봉을 눌러 보세요.':'아직 관심 장소가 없습니다.'}<br>${activeFolder&&!itinerary?'다른 분류를 선택해 보세요.':view==='records'?'':'지도 탐색에서 장소를 추가하세요.'}</div>`;
+  if(view==='records')$('sideList').querySelectorAll('[data-remove]').forEach(b=>b.remove());
+  $('sideList').querySelectorAll('[data-assign]').forEach(b=>b.remove());
   if(!itinerary){
     $('sideList').querySelectorAll('[data-row]').forEach(b=>{
       const index=Number(b.dataset.row), ref=rows[index].ref;
@@ -265,7 +336,14 @@ function renderCollection(){
       action.append(count);
       action.setAttribute('aria-label','따봉 추가 · 현재 '+rating+'회');
       action.onclick=()=>addThumb(ref,action,count);
-      card.append(action,actions);
+      if(view==='records'&&rating>0n){
+        const controls=document.createElement('div');controls.className='thumb-controls';
+        const undo=document.createElement('button');
+        undo.type='button';undo.className='thumb-undo';undo.textContent='−';
+        undo.setAttribute('aria-label','따봉 1개 취소');undo.title='따봉 1개 취소';
+        undo.onclick=()=>removeThumb(ref);
+        controls.append(action,undo);card.append(controls,actions);
+      }else card.append(action,actions);
     });
   }
   if(!itinerary&&!activeFolder){
@@ -279,23 +357,33 @@ function renderCollection(){
     });
   }
   $('sideList').querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>{const e=rows[Number(b.dataset.row)].item;if(!e){toast('현재 장소 정보를 불러올 수 없습니다.');return;}selected=e;nearOpen=false;renderNearby();map.focus(e.lat,e.lng);renderDetail();updatePins();});
-  $('sideList').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const ref=rows[Number(b.dataset.remove)].ref;const list=itinerary?current().schedule:current().favorites;const idx=list.indexOf(ref);if(idx>=0)list.splice(idx,1);store();toast('삭제했습니다.');openView(view);});
+  $('sideList').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const ref=rows[Number(b.dataset.remove)].ref;const list=itinerary?current().schedule:view==='records'?recordList():current().favorites;const idx=list.indexOf(ref);if(idx>=0)list.splice(idx,1);store();toast('삭제했습니다.');openView(view);});
 }
 async function openView(next){
   view=next;nearOpen=false;nearSeq++;renderNearby();
   mapSearchSeq++;
+  const dashboard=next==='home'||next==='itinerary';
+  document.querySelector('.workspace').hidden=dashboard;
+  $('tripDashboard').hidden=!dashboard;
+  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+  if(dashboard){
+    requestSeq++;
+    renderTripDashboard(next);
+    window.scrollTo(0,0);
+    return;
+  }
   $('mapExploreTools').hidden=view!=='explore';
   $('mapLabel').closest('.map-chip').hidden=true;
   refreshCategoryTools();
   document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
   $('favCount').textContent=current().favorites.length;$('filters').hidden=view!=='discover';$('search').parentElement.hidden=view!=='discover';
-  $('sideTitle').textContent={explore:'여행 지도 탐색',discover:'축제·행사 탐색',favorites:'내 즐겨찾기',itinerary:'나의 여행 일정'}[view];
-  $('sideDesc').textContent={explore:'지도를 이동한 뒤 이 지도에서 검색을 누르면 중심에서 3km 내 장소를 찾습니다.',discover:'가고 싶은 축제를 찾고 주변도 둘러보세요.',favorites:'저장한 축제와 장소를 모아보세요.',itinerary:'방문할 장소와 시간을 확인하세요.'}[view];
-  $('listTitle').textContent={explore:mapCategoryNames[mapCategory]+' 목록',discover:'축제 목록',favorites:'저장한 장소',itinerary:'방문 일정'}[view];$('mapLabel').textContent={explore:'여행 지도',discover:'축제 지도',favorites:'즐겨찾기 지도',itinerary:'여행 일정 지도'}[view];
+  $('sideTitle').textContent={explore:'여행 지도 탐색',discover:'축제·행사 탐색',favorites:'내 관심',records:'나의 기록',itinerary:'나의 여행 일정'}[view];
+  $('sideDesc').textContent={explore:'지도 위치를 눌러 주변 정보를 확인하세요. 유형 버튼으로 표시할 장소를 필터링할 수 있습니다.',discover:'가고 싶은 축제를 찾고 주변도 둘러보세요.',favorites:'저장한 축제와 장소를 모아보세요.',records:'따봉을 누른 장소와 방문 만족도를 확인하세요.',itinerary:'방문할 장소와 시간을 확인하세요.'}[view];
+  $('listTitle').textContent={explore:mapCategoryNames[mapCategory]+' 목록',discover:'축제 목록',favorites:'저장한 장소',records:'방문 기록',itinerary:'방문 일정'}[view];$('mapLabel').textContent={explore:'여행 지도',discover:'축제 지도',favorites:'관심 지도',records:'기록 지도',itinerary:'여행 일정 지도'}[view];
   if(view==='explore'){await searchMapArea();return;}
   if(view==='discover'){if(!events.length){await loadEvents(1);return;}selectEvent(selected?.kind!=='place'&&events.find(e=>e.id===selected?.id)||events[0]);return;}
   selected=null;rows=[];renderDetail();updatePins();$('sideList').innerHTML='<div class="empty">불러오는 중…</div>';
-  const target=view,seq=++requestSeq;const refs=[...(view==='favorites'?current().favorites:current().schedule)];
+  const target=view,seq=++requestSeq;const refs=[...(view==='favorites'?current().favorites:view==='records'?recordList():current().schedule)];
   if(target==='itinerary')refs.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
   const result=[];for(const ref of refs){try{result.push({ref,item:await resolve(ref)});}catch{result.push({ref,item:null});}if(seq!==requestSeq||view!==target)return;}
   rows=result;renderCollection();updatePins(true);const points=rows.map(r=>r.item).filter(Boolean);if(points.length)map.fit(points);
@@ -309,7 +397,7 @@ async function setMode(next){
   mode=next;requestSeq++;nearSeq++;eventLoadSeq++;areaAddresses=[];selected=null;events=mode==='demo'?demos:[];livePage=1;liveTotal=0;
   $('modeLabel').textContent=mode==='demo'?'예시 데이터':'실시간 API';$('search').value='';$('period').value='all';$('region').value='';$('district').value='';regions();
   if(mode==='live'&&config.kakao)await enableKakao();
-  await openView('explore');
+  await openView('home');
 }
 let kakaoLoading;
 function enableKakao(){
@@ -328,7 +416,7 @@ function enableKakao(){
     s.onerror=()=>finish(false);document.head.append(s);
   });return kakaoLoading;
 }
-$('modeToggle').onclick=()=>{if(mode==='live')setMode('demo');else if(config.tour)setMode('live');else toast('.env에 TOUR_API_KEY를 설정하고 서버를 재시작하세요.');};
+$('modeToggle').onclick=()=>{$('headerSettings').open=false;if(mode==='live')setMode('demo');else if(config.tour)setMode('live');else toast('.env에 TOUR_API_KEY를 설정하고 서버를 재시작하세요.');};
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{requestSeq++;openView(b.dataset.view);});
 ['search','region','district','period'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',()=>{
   if(view!=='discover')return;
@@ -347,10 +435,28 @@ function mapPreferences(){
   try{return JSON.parse(localStorage.getItem('moa-map-provider')||'{}');}catch{return {};}
 }
 $('mapProvider').onclick=()=>{
+  $('headerSettings').open=false;
   $('mapJsKey').value=mapPreferences().key||'';
   $('mapDomain').textContent=location.origin;
   $('mapSettings').showModal();
 };
+document.addEventListener('click',e=>{
+  if(!$('headerSettings').contains(e.target))$('headerSettings').open=false;
+  const detail=$('detail');
+  if(detail.hidden||detail.contains(e.target)||e.target.closest('dialog'))return;
+  // Selecting another result or marker already opens its own detail.
+  if(e.target.closest('[data-event],[data-map-row],[data-row],.pin-wrap,.kakao-pin,nav,[data-view]'))return;
+  if(view==='explore'&&e.target.closest('#map'))return;
+  selected=null;renderDetail();updatePins(true);
+  if(view==='discover')renderList();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&$('headerSettings').open){$('headerSettings').open=false;$('headerSettings').querySelector('summary').focus();}
+  if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&!$('detail').hidden){
+    selected=null;renderDetail();updatePins(true);
+    if(view==='discover')renderList();
+  }
+});
 $('closeMapSettings').onclick=()=>$('mapSettings').close();
 $('mapSettingsForm').onsubmit=e=>{
   e.preventDefault();const key=$('mapJsKey').value.trim();
@@ -372,7 +478,7 @@ async function init(){
   if(pref.key)config.kakaoJsKey=pref.key;
   if(pref.provider!=='osm'&&config.kakaoJsKey)enableKakao();
   if(config.tour){mode='live';$('modeLabel').textContent='실시간 API';}
-  await openView('explore');
+  await openView('home');
   $('favCount').textContent=current().favorites.length;
 }
 const mobileSheet=matchMedia('(max-width:620px)');
@@ -425,6 +531,7 @@ $('mobileSidebarClose').addEventListener('click', () => {
   $('sidebarToggle').focus({preventScroll:true});
   $('sidebarToggle').scrollIntoView({behavior:'smooth', block:'start'});
 });
+migrateVisitedRecords();
 initCategories();
 init();
 

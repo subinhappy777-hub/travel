@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 400" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x2=".85" y2="1"><stop stop-color="#b5c5a3"/><stop offset=".58" stop-color="#829d81"/><stop offset="1" stop-color="#486d59"/></linearGradient>
+    <linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#e3dfb4"/><stop offset="1" stop-color="#829d81"/></linearGradient>
+    <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#486d59" stop-opacity=".15"/><stop offset="1" stop-color="#486d59"/></linearGradient>
+    <pattern id="grain" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".65" fill="#fff" opacity=".2"/></pattern>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h320v400H0z"/>
+  <circle cx="267" cy="24" r="69" fill="#e3dfb4" opacity=".18"/>
+  <path d="M0 31 Q150 3 320 47" fill="none" stroke="#e3dfb4" opacity=".35"/>
+  <path d="M0 203 Q87 178 160 197 T320 188 V265 H0Z" fill="#92a286" /><rect x="26" y="226" width="268" height="14" rx="6" fill="#cad0ad" /><path d="M52 221 Q12 161 34 126 Q83 169 52 221Z" fill="#587b61" /><path d="M57 221 Q24 149 45 118 Q86 169 57 221Z" fill="#6a8c68" /><path d="M62 221 Q36 137 56 110 Q89 169 62 221Z" fill="#769975" /><path d="M67 221 Q48 125 67 102 Q92 169 67 221Z" fill="#89a37a" /><path d="M72 221 Q60 113 78 94 Q95 169 72 221Z" fill="#a0b48a" /><rect x="100" y="122" width="58" height="99" rx="10" fill="url(#glass)" /><rect x="110" y="105" width="38" height="21" rx="4" fill="#e1d9b5" /><rect x="116" y="94" width="26" height="14" rx="4" fill="#66775b" /><rect x="111" y="156" width="36" height="30" rx="3" fill="#e8e3c7" /><rect x="178" y="157" width="84" height="64" rx="12" fill="#dfd9b8" /><rect x="175" y="146" width="90" height="18" rx="7" fill="#647c63" /><rect x="193" y="177" width="53" height="22" rx="3" fill="#f2e8c9" /><path d="M203 185 H236" fill="none" stroke="#9caa83" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M0 252 Q150 240 320 255 V400 H0Z" fill="url(#floor)"/>
+  <path fill="url(#grain)" d="M0 0h320v400H0z"/>
+  </svg>

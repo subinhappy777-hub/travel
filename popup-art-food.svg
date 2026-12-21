@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 400" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x2=".85" y2="1"><stop stop-color="#dfba94"/><stop offset=".58" stop-color="#be8c70"/><stop offset="1" stop-color="#785c52"/></linearGradient>
+    <linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#f4dbb3"/><stop offset="1" stop-color="#be8c70"/></linearGradient>
+    <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#785c52" stop-opacity=".15"/><stop offset="1" stop-color="#785c52"/></linearGradient>
+    <pattern id="grain" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".65" fill="#fff" opacity=".2"/></pattern>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h320v400H0z"/>
+  <circle cx="267" cy="24" r="69" fill="#f4dbb3" opacity=".18"/>
+  <path d="M0 31 Q150 3 320 47" fill="none" stroke="#f4dbb3" opacity=".35"/>
+  <rect x="22" y="197" width="276" height="39" rx="9" fill="#aa7961" /><rect x="16" y="192" width="288" height="12" rx="5" fill="#e4c19d" /><path d="M62 151 H145 L135 192 H74Z" fill="#f2ddbe" /><rect x="58" y="145" width="92" height="10" rx="5" fill="#fbebd2" /><path d="M145 157 Q173 155 161 174 Q155 181 140 179" fill="none" stroke="#efdab9" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" /><path d="M80 134 q-10 -11 0 -22 q9 -9 0 -20" fill="none" stroke="#f4ddbd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><path d="M100 134 q-10 -11 0 -22 q9 -9 0 -20" fill="none" stroke="#f4ddbd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><path d="M120 134 q-10 -11 0 -22 q9 -9 0 -20" fill="none" stroke="#f4ddbd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><path d="M176 183 Q185 136 222 139 Q254 142 270 183Z" fill="#e8b375" /><path d="M192 154 q-8 13 1 24" fill="none" stroke="#b97c52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /><path d="M207 154 q-8 13 1 24" fill="none" stroke="#b97c52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /><path d="M222 154 q-8 13 1 24" fill="none" stroke="#b97c52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /><path d="M237 154 q-8 13 1 24" fill="none" stroke="#b97c52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M0 252 Q150 240 320 255 V400 H0Z" fill="url(#floor)"/>
+  <path fill="url(#grain)" d="M0 0h320v400H0z"/>
+  </svg>

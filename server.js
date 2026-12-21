@@ -30,7 +30,7 @@ function items(body) {const it=body?.items?.item;return Array.isArray(it)?it:it?
 function event(it) {
   return {id:String(it.contentid),name:it.title||'',address:[it.addr1,it.addr2].filter(Boolean).join(' '),lat:Number(it.mapy),lng:Number(it.mapx),start:it.eventstartdate||'',end:it.eventenddate||'',image:it.firstimage||'',tel:it.tel||'',overview:it.overview||''};
 }
-let festivalCache=null;
+let festivalCache=null,popupCache=null;
 async function standardFestivals() {
   const fetchPage=async page=>{
     const u=new URL('https://api.data.go.kr/openapi/tn_pubr_public_cltur_fstvl_api');
@@ -94,6 +94,32 @@ http.createServer(async(req,res)=>{
     const url=new URL(req.url,'http://localhost'); const q=url.searchParams;
     if(req.method!=='GET') return json(res,405,{error:'GET 요청만 지원합니다.'});
     if(url.pathname==='/api/config') return json(res,200,{tour:!!(tourKey||standardKey),kakao:!!(restKey&&jsKey),kakaoRest:!!restKey,kakaoJsKey:jsKey||''});
+    if(url.pathname==='/api/locate') {
+      if(!restKey)return json(res,503,{error:'카카오 REST 키가 필요합니다.'});
+      const query=(q.get('query')||'').trim();
+      if(!query||query.length>100)return json(res,400,{error:'장소명을 입력하세요.'});
+      const u=new URL('https://dapi.kakao.com/v2/local/search/keyword.json');
+      u.searchParams.set('query',query);u.searchParams.set('size','10');
+      const data=await upstream(u,{Authorization:`KakaoAK ${restKey}`});
+      return json(res,200,{items:(data.documents||[]).map(p=>({name:p.place_name,address:p.road_address_name||p.address_name,lat:Number(p.y),lng:Number(p.x)}))});
+    }
+    if(url.pathname==='/api/route') {
+      if(!restKey)return json(res,503,{error:'카카오 REST 키가 필요합니다.'});
+      const mode=q.get('mode'), endpoints={traffic:'publictraffic',walk:'walk',bicycle:'bicycle',car:'car'};
+      if(!Object.hasOwn(endpoints,mode))return json(res,400,{error:'이동수단을 확인하세요.'});
+      const coords=['start_x','start_y','end_x','end_y'];
+      const vals=coords.map(k=>q.has(k)&&q.get(k).trim()!==''?Number(q.get(k)):NaN);
+      if(!vals.every(Number.isFinite)||vals.some((v,i)=>i%2===0?Math.abs(v)>180:Math.abs(v)>85))return json(res,400,{error:'좌표를 확인하세요.'});
+      const u=mode==='car'?new URL('https://apis-navi.kakaomobility.com/v1/directions'):
+        new URL('https://dapi.kakao.com/v2/routing/'+endpoints[mode]);
+      if(mode==='car'){
+        u.searchParams.set('origin',vals[0]+','+vals[1]);
+        u.searchParams.set('destination',vals[2]+','+vals[3]);
+        u.searchParams.set('summary','false');
+      }else coords.forEach((k,i)=>u.searchParams.set(k,vals[i]));
+      const data=await upstream(u,{Authorization:`KakaoAK ${restKey}`});
+      return json(res,200,data);
+    }
     if(url.pathname==='/api/geocode') {
       if(!restKey)return json(res,503,{error:'카카오 REST 키가 필요합니다.'});
       const query=(q.get('query')||'').trim();
@@ -146,15 +172,34 @@ http.createServer(async(req,res)=>{
       const [common,intro]=await Promise.all([tour('detailCommon2',{contentId:id,overviewYN:'Y',defaultYN:'Y',firstImageYN:'Y',addrinfoYN:'Y'}),tour('detailIntro2',{contentId:id,contentTypeId:15})]);
       return json(res,200,event({...items(common)[0],...items(intro)[0],contentid:id}));
     }
+    if(url.pathname==='/api/popups') {
+      if(!restKey)return json(res,503,{error:'카카오 REST 키가 필요합니다.'});
+      if(popupCache&&Date.now()-popupCache.time<300000)return json(res,200,popupCache.data);
+      const u=new URL('https://dapi.kakao.com/v2/local/search/keyword.json');
+      u.searchParams.set('query','팝업스토어');
+      u.searchParams.set('size','15');
+      const data=await upstream(u,{Authorization:`KakaoAK ${restKey}`});
+      const result={items:(data.documents||[]).map(p=>({
+        id:p.id,name:p.place_name,address:p.road_address_name||p.address_name,
+        lat:Number(p.y),lng:Number(p.x),url:p.place_url?.replace(/^http:/,'https:'),
+        kind:'place',category:'popup',type:'팝업 행사'
+      })).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&p.lat&&p.lng)};
+      popupCache={time:Date.now(),data:result};
+      return json(res,200,result);
+    }
     if(url.pathname==='/api/places') {
       if(!restKey) return json(res,503,{error:'카카오 REST 키가 필요합니다.'});
       const x=Number(q.get('x')),y=Number(q.get('y')),radius=Number(q.get('radius'));
       if(!Number.isFinite(x)||!Number.isFinite(y)||x<124||x>132||y<33||y>39||![1000,2000,3000].includes(radius)) return json(res,400,{error:'검색 좌표와 반경을 확인하세요.'});
-      const category=q.get('category')==='CE7'?'CE7':'FD6';
-      const u=new URL('https://dapi.kakao.com/v2/local/search/category.json');
-      for(const [k,v] of Object.entries({category_group_code:category,x,y,radius,sort:'distance',size:15})) u.searchParams.set(k,v);
+      const category=q.get('category')||'FD6';
+      const keywords={popup:'팝업',goods:'소품샵',fashion:'패션샵'};
+      if(!['FD6','CE7','AT4','PK6',...Object.keys(keywords)].includes(category))return json(res,400,{error:'지원하지 않는 장소 유형입니다.'});
+      const keyword=keywords[category];
+      const u=new URL('https://dapi.kakao.com/v2/local/search/'+(keyword?'keyword':'category')+'.json');
+      u.searchParams.set(keyword?'query':'category_group_code',keyword||category);
+      for(const [k,v] of Object.entries({x,y,radius,sort:'distance',size:15})) u.searchParams.set(k,v);
       const places=new Map();
-      for(let page=1;page<=3;page++){
+      for(let page=1;page<=(keyword?2:3);page++){
         u.searchParams.set('page',page);
         const data=await upstream(u,{Authorization:`KakaoAK ${restKey}`});
         for(const p of data.documents||[])places.set(p.id,p);

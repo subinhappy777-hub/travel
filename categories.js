@@ -28,10 +28,10 @@ function folderOptions(selected='',filter=false){
     orderedFolders().map(f=>`<option value="${esc(f.id)}" ${selected===f.id?'selected':''}>${esc(folderLabel(f.id))}</option>`).join('');
 }
 function refreshCategoryTools(){
-  $('categoryTools').hidden=view!=='favorites';
-  if(view!=='favorites')return;
+  $('categoryTools').hidden=!['favorites','records'].includes(view);
+  if(!['favorites','records'].includes(view))return;
   if(activeFolder&&!folders().some(f=>f.id===activeFolder))activeFolder='';
-  const refs=current().favorites;
+  const refs=view==='records'?recordList():current().favorites;
   const unfiled=refs.filter(r=>!folderPath(r.folderId).length).length;
   $('categoryFilter').innerHTML='<option value="">전체 분류</option>'+
     orderedFolders().map(f=>`<option value="${esc(f.id)}">${esc(folderLabel(f.id))}</option>`).join('')+
@@ -46,12 +46,10 @@ function matchesFolder(ref){
   return folderPath(ref.folderId).some(f=>f.id===activeFolder);
 }
 function matchesFavorite(ref){
-  if(!matchesFolder(ref))return false;
-  const filter=$('visitFilter').value, visited=satisfaction(ref)>0n;
-  return filter==='all'||(filter==='visited'?visited:!visited);
+  return matchesFolder(ref);
 }
 function refreshFavoriteFilter(){
-  if(view!=='favorites')return;
+  if(!['favorites','records'].includes(view))return;
   if(selected){
     const ref=favoriteRef(selected);
     if(!ref||!matchesFavorite(ref)){selected=null;renderDetail();}
@@ -110,8 +108,8 @@ function refreshFolderManager(){
     const id=b.dataset.deleteFolder;
     const removed=new Set(list.filter(f=>folderPath(f.id).some(p=>p.id===id)).map(f=>f.id));
     current().folders=list.filter(f=>!removed.has(f.id));
-    current().favorites.forEach(r=>{if(removed.has(r.folderId))delete r.folderId;});
-    store();resetFolderForm();refreshCategoryTools();if(view==='favorites')renderCollection();
+    [...current().favorites,...recordList()].forEach(r=>{if(removed.has(r.folderId))delete r.folderId;});
+    store();resetFolderForm();refreshCategoryTools();if(['favorites','records'].includes(view))renderCollection();
     toast('분류를 삭제했습니다. 장소는 미분류로 이동했습니다.');
   });
 }
@@ -123,11 +121,11 @@ function openFolderManager(fromAssign=false){
 function closeFolderManager(){
   $('categoryDialog').close();
   refreshCategoryTools();
-  if(view==='favorites')renderCollection();
+  if(['favorites','records'].includes(view))renderCollection();
   if(returnToAssign&&assigningRef){returnToAssign=false;openAssign(assigningRef);}
 }
 function initCategories(){
-  $('unfiledHint').onclick=()=>{activeFolder='__unfiled';$('visitFilter').value='all';refreshFavoriteFilter();};
+  $('unfiledHint').onclick=()=>{activeFolder='__unfiled';if(view==='records')renderCollection();else refreshFavoriteFilter();};
   $('manageCategories').onclick=()=>openFolderManager();
   $('assignManage').onclick=()=>openFolderManager(true);
   $('closeCategories').onclick=closeFolderManager;
@@ -154,14 +152,13 @@ function initCategories(){
     store();resetFolderForm();refreshCategoryTools();toast('분류를 저장했습니다.');
   };
   $('categoryFilter').onchange=e=>{activeFolder=e.target.value;refreshFavoriteFilter();};
-  $('visitFilter').onchange=refreshFavoriteFilter;
   $('cancelAssign').onclick=()=>{$('assignDialog').close();assigningRef=null;};
   $('assignForm').onsubmit=e=>{
     e.preventDefault();if(!assigningRef)return;
     const id=$('assignCategory').value;
     if(id)assigningRef.folderId=id;else delete assigningRef.folderId;
     store();$('assignDialog').close();assigningRef=null;
-    if(view==='favorites'){renderCollection();updatePins(true);}
-    toast('즐겨찾기 분류를 저장했습니다.');
+    if(['favorites','records'].includes(view)){renderCollection();updatePins(true);}
+    toast('관심 분류를 저장했습니다.');
   };
 }

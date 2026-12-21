@@ -6,20 +6,32 @@
   <title>모아지도 · 축제와 맛집 여행 지도</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="extras.css">
+  <link rel="stylesheet" href="trip-views.css">
+  <link rel="stylesheet" href="trip-calendar.css">
+  <link rel="stylesheet" href="route-ui.css">
 </head>
 <body>
   <header class="header">
-    <a class="brand" href="#discover" aria-label="모아지도 홈"><span class="brand-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M16 29s10-9.1 10-18a10 10 0 1 0-20 0c0 8.9 10 18 10 18Z" fill="currentColor"/><circle cx="16" cy="11" r="3.5" fill="white"/></svg></span><span>모아지도</span></a>
+    <a class="brand" href="#home" aria-label="모아지도 홈"><span class="brand-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M16 29s10-9.1 10-18a10 10 0 1 0-20 0c0 8.9 10 18 10 18Z" fill="currentColor"/><circle cx="16" cy="11" r="3.5" fill="white"/></svg></span><span>모아지도</span></a>
     <nav class="nav" aria-label="주 메뉴">
-      <button data-view="explore" class="active">지도 탐색</button>
-      <button data-view="favorites">즐겨찾기 <span id="favCount" class="count">0</span></button>
+      <button data-view="home" class="active">홈</button>
+      <button data-view="explore">지도 탐색</button>
+      <button data-view="favorites">관심 <span id="favCount" class="count" hidden>0</span></button>
+      <button data-view="records">기록</button>
       <button data-view="itinerary">여행 일정</button>
     </nav>
-    <button class="header-right" id="modeToggle" title="데이터 모드 전환"><span class="status-dot"></span><span id="modeLabel">예시 데이터</span></button>
+    <button id="shareMapButton" class="secondary share-header" type="button">지도 공유</button>
+    <details class="header-settings" id="headerSettings">
+      <summary aria-label="설정 메뉴">⚙ <span>설정</span></summary>
+      <div class="settings-menu">
+        <button id="mapProvider" type="button">지도 설정 · OpenStreetMap</button>
+        <button id="modeToggle" type="button" title="데이터 모드 전환" hidden>데이터 모드 · <span id="modeLabel">예시 데이터</span></button>
+      </div>
+    </details>
   </header>
+  <section id="tripDashboard" class="trip-dashboard" aria-label="여행 홈"></section>
   <main class="workspace">
     <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-controls="discoverySidebar" aria-expanded="true" aria-label="탐색 패널 접기" title="탐색 패널 접기">
-      <span class="sheet-grip" aria-hidden="true"></span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
     <aside class="sidebar" id="discoverySidebar">
@@ -28,6 +40,28 @@
         <div class="eyebrow"><span class="eyeline"></span> TRAVEL DISCOVERY</div>
         <h1 id="sideTitle">축제·행사 탐색</h1>
         <p id="sideDesc">가고 싶은 축제를 찾고 주변도 둘러보세요.</p>
+        <div id="mapExploreTools" class="map-explore-tools" hidden>
+          <form id="mapLocationForm" class="map-location-form">
+            <input id="mapLocation" placeholder="지역 검색 (예: 부산 해운대)" aria-label="지도 지역 검색" required>
+            <button type="submit">이동</button>
+          </form>
+          <div class="map-filter-row">
+          <div class="map-category-options" aria-label="지도 장소 필터">
+            <button type="button" data-map-category="all">전체</button>
+            <button type="button" data-map-category="FD6">음식점</button>
+            <button type="button" data-map-category="CE7">카페</button>
+            <button type="button" data-map-category="festival">축제·행사</button>
+            <button type="button" data-map-category="popup">팝업 행사</button>
+            <button type="button" data-map-category="goods">소품샵</button>
+            <button type="button" data-map-category="fashion">패션샵</button>
+            <button type="button" data-map-category="AT4">관광지</button>
+            <button type="button" data-map-category="PK6">주차장</button>
+          </div>
+          <button type="button" id="searchMapArea" class="secondary" aria-label="이 지도에서 검색" title="이 지도에서 검색">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+          </button>
+          </div>
+        </div>
         <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" placeholder="축제명 또는 지역 검색" aria-label="축제명 또는 지역 검색"></div>
         <div class="filters" id="filters"><select id="region" aria-label="시도 선택"><option value="">전체 지역</option></select><select id="district" aria-label="시군구 선택"><option value="">전체 시·군·구</option></select><select id="period" aria-label="기간 선택"><option value="all">전체 기간</option><option value="upcoming">진행·예정</option><option value="ended">종료</option></select></div>
       </div>
@@ -35,13 +69,7 @@
       <div id="categoryTools" class="category-tools" hidden>
         <label for="categoryFilter">분류 보기</label>
         <select id="categoryFilter"><option value="">전체 분류</option></select>
-        <button id="manageCategories" class="secondary" type="button">분류 관리</button>
-        <label for="visitFilter">방문 여부</label>
-        <select id="visitFilter">
-          <option value="all">전체 장소</option>
-          <option value="unvisited">아직 안 가본 곳</option>
-          <option value="visited">가본 곳</option>
-        </select>
+        <button id="manageCategories" class="secondary" type="button" aria-label="분류 관리" title="분류 관리">＋</button>
         <button id="unfiledHint" class="unfiled-hint" type="button" hidden></button>
       </div>
       <div id="sideList" class="side-list"></div>
@@ -49,21 +77,8 @@
     </aside>
     <section class="map-area" aria-label="축제 지도">
       <div id="map" class="map"></div>
-      <div id="mapExploreTools" class="map-explore-tools">
-        <form id="mapLocationForm" class="map-location-form">
-          <input id="mapLocation" placeholder="지역 검색 (예: 부산 해운대)" aria-label="지도 지역 검색" required>
-          <button type="submit">이동</button>
-        </form>
-        <div class="map-category-options" aria-label="지도 장소 선택">
-          <button type="button" data-map-category="FD6">음식점</button>
-          <button type="button" data-map-category="CE7">카페</button>
-          <button type="button" data-map-category="festival">축제·행사</button>
-        </div>
-        <button type="button" id="searchMapArea" class="secondary">이 지도에서 검색</button>
-      </div>
       <div id="mapFallback" class="map-fallback"><svg viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid slice"><rect width="1000" height="800" fill="#c9e7ee"/><path d="M0 0H720L706 50 680 94 697 140 660 182 674 219 630 252 641 285 604 321 624 355 596 394 607 426 564 458 577 490 540 525 549 564 510 600 528 635 485 670 495 710 451 753 440 800H0Z" fill="#e9ebd9" stroke="#b4d6d6" stroke-width="4"/><g fill="#d5e4c9"><path d="M60 30 280 10 400 90 340 200 190 220 75 140Z"/><path d="m350 190 125-65 119 75-42 110-132 35-94-78Z"/><path d="m20 430 150-120 128 50 33 100-105 120-180-14Z"/><path d="m298 510 110-100 124 70-30 140-140 54Z"/></g><g fill="none" stroke="#fff" stroke-width="7"><path d="M-20 200Q220 250 420 195T685 124M-10 590Q210 510 385 460T600 370M130 -10Q190 170 280 310T465 810M-10 340Q230 310 380 360T600 410"/></g><g fill="none" stroke="#efc78e" stroke-width="3"><path d="M-10 340Q230 310 380 360T600 410M130 -10Q190 170 280 310T465 810"/></g><text x="755" y="390" fill="#6b9ead" font-size="20" letter-spacing="5">동 해</text></svg></div>
       <div class="map-top"><div class="map-chip" hidden><span class="live-icon">⌖</span><span id="mapLabel">축제 지도</span></div><button id="allPins" class="map-action">◎ <span>전체 위치 보기</span></button></div>
-      <button class="map-provider" id="mapProvider" type="button">지도 설정 · OpenStreetMap</button>
       <div class="offline-label">실제 지도 연결 중…</div>
       <div class="map-controls"><button id="zoomIn" aria-label="지도 확대">+</button><button id="zoomOut" aria-label="지도 축소">−</button><button id="recenter" aria-label="선택 위치로 이동">⌖</button></div>
       <div id="detail" class="detail"></div>
@@ -81,6 +96,54 @@
       <a href="https://developers.kakao.com/" target="_blank" rel="noopener">카카오디벨로퍼스 열기 ↗</a>
       <div class="detail-actions"><button class="secondary" type="button" id="useOsm">OSM 사용</button><button class="secondary" type="button" id="closeMapSettings">취소</button><button class="primary" type="submit">연결</button></div>
     </form>
+  </dialog>
+  <dialog id="routeDialog" class="travel-tool-dialog">
+    <div class="tool-heading"><div><span class="route-kicker">ROUTE PLANNER</span><h2 id="routeHeading">길찾기</h2></div><button type="button" data-close-tool="routeDialog" aria-label="닫기">×</button></div>
+    <div class="route-layout">
+      <section class="route-settings" aria-label="경로 설정">
+        <div id="routeStops" class="tool-stops"></div>
+        <div id="routeOriginControls">
+          <form id="routeOriginForm" class="tool-inline"><input id="routeOriginQuery" aria-label="출발 장소 검색" placeholder="출발 장소 검색" required><button class="secondary">검색</button></form>
+          <button id="routeGeolocate" class="tool-link" type="button">◎ 현재 위치 사용</button>
+          <div id="routeCandidates"></div>
+        </div>
+        <fieldset class="route-mode-picker">
+          <legend>이동수단</legend>
+          <div class="route-mode-buttons">
+            <button type="button" data-route-mode="traffic" aria-pressed="true">대중교통</button>
+            <button type="button" data-route-mode="walk" aria-pressed="false">도보</button>
+            <button type="button" data-route-mode="bicycle" aria-pressed="false">자전거</button>
+            <button type="button" data-route-mode="car" aria-pressed="false">자동차</button>
+          </div>
+          <select id="routeMode" hidden aria-label="이동수단"><option value="traffic">대중교통</option><option value="walk">도보</option><option value="bicycle">자전거</option><option value="car">자동차</option></select>
+        </fieldset>
+        <button id="calculateRoute" class="primary" type="button">경로 조회</button>
+        <div id="routeStatus" role="status"></div>
+      </section>
+      <section class="route-preview" aria-label="경로 지도 및 결과">
+        <div class="route-preview-heading">경로 지도</div>
+        <div id="routeMap" class="tool-map"></div>
+        <div id="routeResults"></div>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="shareDialog" class="travel-tool-dialog">
+    <div class="tool-heading"><h2>나만의 지도 공유</h2><button type="button" data-close-tool="shareDialog" aria-label="닫기">×</button></div>
+    <label class="tool-mode">공유 범위<select id="shareScope"><option value="favorites">관심 전체</option><option value="records">기록 전체</option><option value="trip">여행 일정</option></select></label>
+    <label class="tool-mode">분류 또는 날짜<select id="shareSubset"></select></label>
+    <div class="share-options">
+      <label><input type="checkbox" id="shareNotes"> 메모 포함</label>
+      <label><input type="checkbox" id="shareThumbs"> 따봉 수 포함</label>
+    </div>
+    <p class="notice">링크를 가진 사람은 포함된 장소 정보를 볼 수 있습니다. 링크는 생성 시점의 사본입니다.</p>
+    <button id="createShareLink" class="primary" type="button">공유 링크 만들기</button>
+    <label id="shareOutputWrap" class="tool-mode" hidden>공유 링크<input id="shareOutput" readonly></label>
+    <button id="copyShareLink" class="secondary" type="button" hidden>링크 복사</button>
+    <p id="shareStatus" role="status"></p>
+  </dialog>
+  <dialog id="sharedMapDialog" class="travel-tool-dialog">
+    <div class="tool-heading"><h2 id="sharedMapTitle">공유 지도</h2><button type="button" data-close-tool="sharedMapDialog" aria-label="닫기">×</button></div>
+    <div id="sharedMap" class="tool-map"></div><div id="sharedMapList"></div>
   </dialog>
   <dialog id="scheduleDialog"><form id="scheduleForm"><h2>여행 일정에 추가</h2><p id="scheduleName"></p><label>방문 날짜<input type="date" id="visitDate" required></label><label>시간<input type="time" id="visitTime" value="10:00" required></label><label>메모<input id="visitNote" maxlength="120" placeholder="예: 점심 후 방문"></label><div class="detail-actions"><button type="button" class="secondary" id="cancelSchedule">취소</button><button class="primary" type="submit">일정 저장</button></div></form></dialog>
   <dialog id="categoryDialog">
@@ -100,7 +163,7 @@
   </dialog>
   <dialog id="assignDialog">
     <form id="assignForm">
-      <h2>즐겨찾기 분류</h2><p id="assignName"></p>
+      <h2>관심 분류</h2><p id="assignName"></p>
       <label>저장할 분류<select id="assignCategory"></select></label>
       <div class="detail-actions"><button class="secondary" id="assignManage" type="button">분류 관리</button><button class="secondary" id="cancelAssign" type="button">닫기</button><button class="primary" type="submit">저장</button></div>
     </form>
@@ -109,6 +172,9 @@
   <script src="map.js"></script>
   <script src="categories.js"></script>
   <script src="explore.js"></script>
+  <script src="trip-calendar.js"></script>
+  <script src="trip-views.js"></script>
+  <script src="travel-tools.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
